@@ -25,7 +25,7 @@ def mingw_overlay(zig_lib, output):
     text = source.read_text()
     # Add only non-virtual overloads/default arguments. Keep IID, virtual order,
     # virtual parameter types and C vtables exactly as supplied by MinGW.
-    for name in ("IDWritePaintReader", "IDWriteFontFace4"):
+    for name in ("IDWritePaintReader", "IDWriteFontFace4", "IDWriteFactory3"):
         start = text.index(name + " : public")
         end = text.index("#ifdef __CRT_UUID_DECL", start)
         block = text[start:end]
@@ -38,10 +38,18 @@ def mingw_overlay(zig_lib, output):
     }
     HRESULT SetTextColor(const DWRITE_COLOR_F &color) { return SetTextColor(&color); }
 """
-        else:
+        elif name == "IDWriteFontFace4":
             extra = """    HRESULT GetGlyphImageFormats(UINT16 glyph, UINT32 first, UINT32 last,
         DWRITE_GLYPH_IMAGE_FORMATS *formats) {
         return GetGlyphImageFormats_(glyph, first, last, formats);
+    }
+"""
+        else:
+            # MinGW gives the file overload an underscore to keep C vtables
+            # unambiguous. Skia 159 uses the Windows SDK's C++ overload name.
+            extra = """    HRESULT CreateFontFaceReference(IDWriteFontFile *file, UINT32 index,
+        DWRITE_FONT_SIMULATIONS simulations, IDWriteFontFaceReference **reference) {
+        return CreateFontFaceReference_(file, index, simulations, reference);
     }
 """
         index = block.rindex("};")

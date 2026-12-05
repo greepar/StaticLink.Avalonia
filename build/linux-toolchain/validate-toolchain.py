@@ -70,6 +70,16 @@ def main():
                     source += "#include <fontconfig/fontconfig.h>\n#include <ffi.h>\n#include <ft2build.h>\n#include FT_FREETYPE_H\n"
                 elif rid.startswith("win"):
                     source += "#include <windows.h>\n#include <dwrite_3.h>\n#include <XpsObjectModel.h>\n#include <windows.ui.composition.h>\n"
+                    source += """
+HRESULT font_file_reference(IDWriteFactory3 *factory, IDWriteFontFile *file,
+                            IDWriteFontFaceReference **reference) {
+    return factory->CreateFontFaceReference(file, 0, DWRITE_FONT_SIMULATIONS_NONE, reference);
+}
+HRESULT font_path_reference(IDWriteFactory3 *factory, const WCHAR *path,
+                            IDWriteFontFaceReference **reference) {
+    return factory->CreateFontFaceReference(path, nullptr, 0, DWRITE_FONT_SIMULATIONS_NONE, reference);
+}
+"""
                 cpp.write_text(source)
                 run(command)
                 run([target_work / "cxx", "-std=c++17", "-c", cpp, "-o", target_work / "cpp.o"])
