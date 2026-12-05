@@ -37,7 +37,7 @@ def main():
         if report["zig"] != "0.14.1":
             raise RuntimeError("Unexpected Zig version")
         report["dotnet_sdks"] = run(["dotnet", "--list-sdks"]).splitlines()
-        for major in ("8.", "10."):
+        for major in ("8.", "10.", "11."):
             if not any(version.startswith(major) for version in report["dotnet_sdks"]):
                 raise RuntimeError("Missing .NET SDK " + major)
         adapter = Path(__file__).with_name("zig-cross.py")

@@ -1,5 +1,6 @@
 # Build this local base from Dockerfile first; it contains the pinned Debian toolchain.
 ARG TOOLCHAIN_IMAGE=staticlink-debian12:probe-base
+FROM mcr.microsoft.com/dotnet/sdk:11.0.100@sha256:df45bb838cf806ad4436aac1bf2246187824dd6b87c7c6d08b35238a33a57112 AS dotnet11
 FROM mcr.microsoft.com/dotnet/sdk:10.0.302@sha256:72dd743782f2ae7e5476fd64f6a460045e3998dc862218b80e6944cba79a01b0 AS dotnet10
 FROM mcr.microsoft.com/dotnet/sdk:8.0.416@sha256:8b5eece40d8a8050c09332eab1e65563fd4c928c5881e9e72bca7a4b0339f881 AS dotnet8
 FROM python:3.12.12-slim-bookworm@sha256:593bd06efe90efa80dc4eee3948be7c0fde4134606dd40d8dd8dbcade98e669c AS python312
@@ -52,6 +53,8 @@ ENTRYPOINT ["python3", "/opt/staticlink/probe-cross.py"]
 
 COPY --from=dotnet8 /usr/share/dotnet /opt/dotnet
 COPY --from=dotnet10 /usr/share/dotnet /opt/dotnet
+# Avalonia 12.2 pins SDK 11.0.100 for MicroCom header generation.
+COPY --from=dotnet11 /usr/share/dotnet /opt/dotnet
 ENV DOTNET_ROOT=/opt/dotnet PATH=/opt/dotnet:${PATH}
 COPY fetch-linux-sysroots.py linux-sysroots*.lock.json /opt/staticlink/
 RUN python3 /opt/staticlink/fetch-linux-sysroots.py --output /opt/sysroots \
