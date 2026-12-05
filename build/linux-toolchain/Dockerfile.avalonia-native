@@ -1,0 +1,6 @@
+# Extend the validated cross toolchain without refetching its locked Linux SDKs.
+FROM mcr.microsoft.com/dotnet/sdk:11.0.100@sha256:df45bb838cf806ad4436aac1bf2246187824dd6b87c7c6d08b35238a33a57112 AS dotnet11
+FROM ghcr.io/greepar/staticlink.avalonia-zig@sha256:f29bbfe9cba615ecd33d20e0151cbd8ea3b72d874a8caf29d3a610bd21c709a5
+# Avalonia 12.2 pins SDK 11.0.100 for MicroCom header generation.
+COPY --from=dotnet11 /usr/share/dotnet /opt/dotnet
+COPY validate-toolchain.py /opt/staticlink/validate-toolchain.py
