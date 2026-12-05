@@ -650,10 +650,18 @@ jobs:
           done
           test "${#graphics_packages[@]}" -gt 0
           for package in "${graphics_packages[@]}"; do
-            dotnet nuget push "$package" \
-              --source "https://api.nuget.org/v3/index.json" \
-              --api-key "$NUGET_API_KEY" \
-              --skip-duplicate
+            for attempt in 1 2 3; do
+              if dotnet nuget push "$package" \
+                --source "https://api.nuget.org/v3/index.json" \
+                --api-key "$NUGET_API_KEY" \
+                --timeout 1200 \
+                --skip-duplicate; then
+                break
+              fi
+              if [ "$attempt" -eq 3 ]; then exit 1; fi
+              echo "NuGet upload failed; retrying attempt $((attempt + 1))/3."
+              sleep 15
+            done
           done
 
   release:
@@ -765,7 +773,14 @@ jobs:
           set -euo pipefail
           test -n "$NUGET_API_KEY"
           for package in artifacts/validated-package/StaticLink.Avalonia.*.nupkg; do
-            dotnet nuget push "$package" --source https://api.nuget.org/v3/index.json --api-key "$NUGET_API_KEY" --skip-duplicate
+            for attempt in 1 2 3; do
+              if dotnet nuget push "$package" --source https://api.nuget.org/v3/index.json --api-key "$NUGET_API_KEY" --timeout 1200 --skip-duplicate; then
+                break
+              fi
+              if [ "$attempt" -eq 3 ]; then exit 1; fi
+              echo "NuGet upload failed; retrying attempt $((attempt + 1))/3."
+              sleep 15
+            done
           done
       - name: Preserve publication provenance
         uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
